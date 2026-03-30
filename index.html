@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nano Studio - AI Image Generation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0a0a0a;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+        
+        .font-display {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        
+        /* Gradient Text */
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .gradient-text-green {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        /* Glow Effects */
+        .glow-purple {
+            box-shadow: 0 0 40px rgba(102, 126, 234, 0.3);
+        }
+        
+        .glow-green {
+            box-shadow: 0 0 40px rgba(245, 87, 108, 0.3);
+        }
+        
+        /* Animated Background */
+        .bg-mesh {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(102, 126, 234, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(245, 87, 108, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 40% 20%, rgba(118, 75, 162, 0.1) 0%, transparent 50%);
+            animation: meshMove 20s ease infinite;
+        }
+        
+        @keyframes meshMove {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -30px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.9); }
+        }
+        
+        /* Card 3D Effect */
+        .card-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .card-3d:hover {
+            transform: translateY(-10px) rotateX(5deg);
+            box-shadow: 0 25px 50px -12px rgba(102, 126, 234, 0.25);
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #0a0a0a;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #667eea;
+        }
+        
+        /* Loading Animation */
+        .loader {
+            width: 48px;
+            height: 48px;
+            border: 3px solid #333;
+            border-radius: 50%;
+            display: inline-block;
+            position: relative;
+            box-sizing: border-box;
+            animation: rotation 1s linear infinite;
+        }
+        
+        .loader::after {
+            content: '';  
+            box-sizing: border-box;
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 3px solid transparent;
+            border-bottom-color: #667eea;
+        }
+        
+        @keyframes rotation {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Input Glow */
+        .input-glow:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.3);
+            border-color: #667eea;
+        }
+        
+        /* Noise Texture */
+        .noise {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+            opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+        
+        /* Progress Bar */
+        .progress-bar {
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            background-size: 200% 100%;
+            animation: gradientMove 2s ease infinite;
+        }
+        
+        @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        /* Glass Effect */
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        /* Image Hover */
+        .image-hover {
+            transition: transform 0.5s ease;
+        }
+        
+        .image-hover:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- Background Effects -->
+    <div class="bg-mesh"></div>
+    <div class="noise"></div>
+    
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 glass border-b border-white/10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg flex items-center justify-center">
+                        <span class="font-bold text-white text-sm">N</span>
+                    </div>
+                    <span class="font-display font-bold text-xl tracking-tight">Nano Studio</span>
+                </div>
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="#" class="text-sm text-gray-400 hover:text-white transition">Galeria</a>
+                    <a href="#" class="text-sm text-gray-400 hover:text-white transition">API</a>
+                    <a href="#" class="text-sm text-gray-400 hover:text-white transition">Docs</a>
+                    <button class="px-4 py-2 bg-white/10 rounded-full text-sm font-medium hover:bg-white/20 transition">
+                        Conectar Nano Banana 2
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="pt-32 pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <div class="text-center space-y-8">
+            <div class="inline-flex items-center px-4 py-2 rounded-full bg-white/5 border border-white/10 text-sm text-gray-400 mb-4">
+                <span class="w-2 h-2 bg-green-500 rounded-full mr-2 animate-pulse"></span>
+                Nano Banana 2.0 Disponível
+            </div>
+            
+            <h1 class="font-display text-5xl md:text-7xl font-bold leading-tight">
+                Gere imagens <span class="gradient-text">estonteantes</span><br>
+                com controle total
+            </h1>
+            
+            <p class="text-xl text-gray-400 max-w-2xl mx-auto">
+                Interface profissional para o Nano Banana 2. Geração local de imagens com IA usando seu hardware. 
+                Rápido, privado e sem limites.
+            </p>
+            
+            <div class="flex flex-col sm:flex-row gap-4 justify-center pt-4">
+                <button onclick="scrollToGenerator()" class="px-8 py-4 bg-gradient-to-r from-purple-600 to-pink-600 rounded-full font-semibold text-lg hover:scale-105 transition transform glow-purple">
+                    Começar a Gerar
+                </button>
+                <button class="px-8 py-4 bg-white/5 border border-white/20 rounded-full font-semibold text-lg hover:bg-white/10 transition">
+                    Ver Documentação
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Generator Interface -->
+    <section id="generator" class="py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <div class="grid lg:grid-cols-2 gap-8">
+            
+            <!-- Controls Panel -->
+            <div class="space-y-6">
+                <div class="glass rounded-2xl p-6 space-y-6">
+                    <div class="flex items-center justify-between">
+                        <h2 class="font-display text-2xl font-bold">Prompt</h2>
+                        <span class="text-xs text-gray-500">Nano Banana 2.0</span>
+                    </div>
+                    
+                    <!-- Prompt Input -->
+                    <div class="space-y-2">
+                        <label class="text-sm text-gray-400">Descreva sua imagem</label>
+                        <textarea 
+                            id="promptInput" 
+                            rows="4" 
+                            class="w-full bg-black/50 border border-white/20 rounded-xl p-4 text-white placeholder-gray-600 input-glow resize-none"
+                            placeholder="Uma astronauta cyberpunk flutuando no espaço neon, estilo anime, 8k, ultra detalhado..."
+                        ></textarea>
+                    </div>
+                    
+                    <!-- Negative Prompt -->
+                    <div class="space-y-2">
+                        <label class="text-sm text-gray-400">Prompt Negativo (opcional)</label>
+                        <input 
+                            type="text" 
+                            id="negativePrompt" 
+                            class="w-full bg-black/50 border border-white/20 rounded-xl p-4 text-white placeholder-gray-600 input-glow"
+                            placeholder="blur, low quality, distorted..."
+                        >
+                    </div>
+                    
+                    <!-- Parameters Grid -->
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="space-y-2">
+                            <label class="text-sm text-gray-400">Steps (1-50)</label>
+                            <input 
+                                type="number" 
+                                id="steps" 
+                                value="20" 
+                                min="1" 
+                                max="50"
+                                class="w-full bg-black/50 border border-white/20 rounded-xl p-3 text-white input-glow"
+                            >
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-sm text-gray-400">CFG Scale (1-20)</label>
+                            <input 
+                                type="number" 
+                                id="cfgScale" 
+                                value="7" 
+                                min="1" 
+                                max="20"
+                                class="w-full bg-black/50 border border-white/20 rounded-xl p-3 text-white input-glow"
+                            >
+                        </div>
+                    </div>
+                    
+                    <!-- Size Selection -->
+                    <div class="space-y-2">
+                        <label class="text-sm text-gray-400">Resolução</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button onclick="setSize(512, 512)" class="size-btn active px-4 py-3 bg-white/10 border border-purple-500 rounded-xl text-sm hover:bg-white/20 transition" data-w="512" data-h="512">
+                                512×512
+                            </button>
+                            <button onclick="setSize(768, 768)" class="size-btn px-4 py-3 bg-white/5 border border-white/20 rounded-xl text-sm hover:bg-white/20 transition" data-w="768" data-h="768">
+                                768×768
+                            </button>
+                            <button onclick="setSize(1024, 1024)" class="size-btn px-4 py-3 bg-white/5 border border-white/20 rounded-xl text-sm hover:bg-white/20 transition" data-w="1024" data-h="1024">
+                                1024×1024
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Generate Button -->
+                    <button 
+                        onclick="generateImage()" 
+                        id="generateBtn"
+                        class="w-full py-4 bg-gradient-to-r from-purple-600 to-pink-600 rounded-xl font-bold text-lg hover:opacity-90 transition flex items-center justify-center space-x-2 glow-purple"
+                    >
+                        <span>Gerar Imagem</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                    </button>
+                    
+                    <!-- Progress -->
+                    <div id="progressContainer" class="hidden space-y-2">
+                        <div class="flex justify-between text-sm text-gray-400">
+                            <span>Gerando...</span>
+                            <span id="progressPercent">0%</span>
+                        </div>
+                        <div class="w-full bg-white/10 rounded-full h-2 overflow-hidden">
+                            <div id="progressBar" class="progress-bar h-full rounded-full" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Error Message -->
+                    <div id="errorMessage" class="hidden p-4 bg-red-500/20 border border-red-500/50 rounded-xl text-red-400 text-sm"></div>
+                </div>
+                
+                <!-- Quick Presets -->
+                <div class="glass rounded-2xl p-6">
+                    <h3 class="font-display text-lg font-bold mb-4">Presets Rápidos</h3>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="setPreset('foto realista de um gato astronauta no espaço, 8k, detalhado')" class="px-3 py-2 bg-white/5 rounded-lg text-sm hover:bg-white/10 transition">🐱 Astronauta</button>
+                        <button onclick="setPreset('paisagem cyberpunk futurista à noite, neon, chuva, 8k')" class="px-3 py-2 bg-white/5 rounded-lg text-sm hover:bg-white/10 transition">🌃 Cyberpunk</button>
+                        <button onclick="setPreset('retrato artístico de uma mulher, óleo sobre tela, estilo renascentista')" class="px-3 py-2 bg-white/5 rounded-lg text-sm hover:bg-white/10 transition">🎨 Retrato</button>
+                        <button onclick="setPreset('dragão japonês voando sobre montanhas, estilo anime, sakura')" class="px-3 py-2 bg-white/5 rounded-lg text-sm hover:bg-white/10 transition">🐉 Dragão</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Results Panel -->
+            <div class="space-y-6">
+                <div class="glass rounded-2xl p-6 min-h-[600px] flex flex-col">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="font-display text-2xl font-bold">Resultado</h2>
+                        <div class="flex space-x-2">
+                            <button onclick="clearGallery()" class="p-2 hover:bg-white/10 rounded-lg transition" title="Limpar">
+                                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Empty State -->
+                    <div id="emptyState" class="flex-1 flex flex-col items-center justify-center text-gray-500">
+                        <div class="w-24 h-24 mb-4 opacity-50">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                                <circle cx="8.5" cy="8.5" r="1.5"/>
+                                <polyline points="21 15 16 10 5 21"/>
+                            </svg>
+                        </div>
+                        <p>Sua imagem gerada aparecerá aqui</p>
+                        <p class="text-sm mt-2">Configure o Nano Banana 2 para começar</p>
+                    </div>
+                    
+                    <!-- Loading State -->
+                    <div id="loadingState" class="hidden flex-1 flex flex-col items-center justify-center">
+                        <span class="loader mb-4"></span>
+                        <p class="text-gray-400">Processando com Nano Banana 2...</p>
+                        <p class="text-sm text-gray-600 mt-2">Isso pode levar 10-30 segundos</p>
+                    </div>
+                    
+                    <!-- Image Result -->
+                    <div id="resultContainer" class="hidden flex-1 flex flex-col">
+                        <div class="relative flex-1 bg-black/30 rounded-xl overflow-hidden flex items-center justify-center">
+                            <img id="generatedImage" class="max-w-full max-h-[500px] object-contain image-hover" alt="Generated">
+                            <div class="absolute top-4 right-4 flex space-x-2">
+                                <button onclick="downloadImage()" class="p-2 bg-black/50 backdrop-blur rounded-lg hover:bg-black/70 transition">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex justify-between items-center">
+                            <div class="text-sm text-gray-400">
+                                <span id="genTime">Tempo: 0s</span> • 
+                                <span id="genResolution">512×512</span>
+                            </div>
+                            <button onclick="generateImage()" class="px-4 py-2 bg-white/10 rounded-lg text-sm hover:bg-white/20 transition">
+                                Gerar Variação
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Gallery -->
+                <div class="glass rounded-2xl p-6">
+                    <h3 class="font-display text-lg font-bold mb-4">Galeria Recentes</h3>
+                    <div id="gallery" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <!-- Gallery items will be added here -->
+                    </div>
+                    <p id="noGallery" class="text-center text-gray-500 text-sm py-8">Nenhuma imagem gerada ainda</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Grid -->
+    <section class="py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <div class="grid md:grid-cols-3 gap-6">
+            <div class="card-3d glass rounded-2xl p-8">
+                <div class="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl flex items-center justify-center mb-4">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </div>
+                <h3 class="font-display text-xl font-bold mb-2">Geração Rápida</h3>
+                <p class="text-gray-400">Otimizado para GPUs modernas. Gere imagens em segundos com o Nano Banana 2.</p>
+            </div>
+            
+            <div class="card-3d glass rounded-2xl p-8">
+                <div class="w-12 h-12 bg-gradient-to-br from-green-400 to-blue-500 rounded-xl flex items-center justify-center mb-4">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                    </svg>
+                </div>
+                <h3 class="font-display text-xl font-bold mb-2">100% Privado</h3>
+                <p class="text-gray-400">Tudo processado localmente na sua máquina. Seus dados nunca saem do seu computador.</p>
+            </div>
+            
+            <div class="card-3d glass rounded-2xl p-8">
+                <div class="w-12 h-12 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-xl flex items-center justify-center mb-4">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+                    </svg>
+                </div>
+                <h3 class="font-display text-xl font-bold mb-2">Controle Total</h3>
+                <p class="text-gray-400">Ajuste steps, CFG scale, resolução e mais. Controle fino sobre cada geração.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/10 py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto mt-20">
+        <div class="flex flex-col md:flex-row justify-between items-center">
+            <div class="flex items-center space-x-2 mb-4 md:mb-0">
+                <div class="w-8 h-8 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg flex items-center justify-center">
+                    <span class="font-bold text-white text-sm">N</span>
+                </div>
+                <span class="font-display font-bold text-lg">Nano Studio</span>
+            </div>
+            <p class="text-gray-500 text-sm">Interface para Nano Banana 2 • Open Source • Local First</p>
+        </div>
+    </footer>
+
+    <script>
+        // State
+        let currentWidth = 512;
+        let currentHeight = 512;
+        let gallery = JSON.parse(localStorage.getItem('nanoGallery') || '[]');
+        let isGenerating = false;
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            renderGallery();
+        });
+        
+        // Size selection
+        function setSize(w, h) {
+            currentWidth = w;
+            currentHeight = h;
+            document.querySelectorAll('.size-btn').forEach(btn => {
+                btn.classList.remove('active', 'border-purple-500', 'bg-white/10');
+                btn.classList.add('border-white/20', 'bg-white/5');
+                if (btn.dataset.w == w && btn.dataset.h == h) {
+                    btn.classList.add('active', 'border-purple-500', 'bg-white/10');
+                    btn.classList.remove('border-white/20', 'bg-white/5');
+                }
+            });
+        }
+        
+        // Presets
+        function setPreset(text) {
+            document.getElementById('promptInput').value = text;
+        }
+        
+        // Scroll to generator
+        function scrollToGenerator() {
+            document.getElementById('generator').scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // Generate Image
+        async function generateImage() {
+            if (isGenerating) return;
+            
+            const prompt = document.getElementById('promptInput').value.trim();
+            if (!prompt) {
+                showError('Por favor, digite um prompt primeiro');
+                return;
+            }
+            
+            isGenerating = true;
+            const btn = document.getElementById('generateBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<span class="loader" style="width: 20px; height: 20px; border-width: 2px;"></span>';
+            btn.disabled = true;
+            
+            // UI States
+            document.getElementById('emptyState').classList.add('hidden');
+            document.getElementById('resultContainer').classList.add('hidden');
+            document.getElementById('loadingState').classList.remove('hidden');
+            document.getElementById('progressContainer').classList.remove('hidden');
+            document.getElementById('errorMessage').classList.add('hidden');
+            
+            const startTime = Date.now();
+            
+            try {
+                // Simulate progress (in real implementation, this would track actual progress)
+                let progress = 0;
+                const progressInterval = setInterval(() => {
+                    progress += Math.random() * 15;
+                    if (progress > 90) progress = 90;
+                    updateProgress(progress);
+                }, 1000);
+                
+                // API Call to Nano Banana 2
+                // Note: This assumes Nano Banana 2 is running locally on port 7860 (Gradio default)
+                // or port 5000 (Flask/FastAPI)
+                const response = await fetch('http://localhost:7860/api/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        fn_index: 0, // Adjust based on your Nano Banana 2 setup
+                        data: [
+                            prompt,
+                            document.getElementById('negativePrompt').value,
+                            currentWidth,
+                            currentHeight,
+                            parseInt(document.getElementById('steps').value),
+                            parseFloat(document.getElementById('cfgScale').value),
+                            -1, // Seed (-1 for random)
+                        ]
+                    })
+                });
+                
+                clearInterval(progressInterval);
+                updateProgress(100);
+                
+                if (!response.ok) throw new Error('Nano Banana 2 não está rodando. Inicie o servidor local primeiro.');
+                
+                const data = await response.json();
+                
+                // Handle different response formats
+                let imageData;
+                if (data.data && data.data[0]) {
+                    imageData = data.data[0];
+                } else if (data.image) {
+                    imageData = data.image;
+                } else {
+                    throw new Error('Formato de resposta inesperado');
+                }
+                
+                // Display result
+                const img = document.getElementById('generatedImage');
+                img.src = imageData.startsWith('data:') ? imageData : `data:image/png;base64,${imageData}`;
+                
+                const genTime = ((Date.now() - startTime) / 1000).toFixed(1);
+                document.getElementById('genTime').textContent = `Tempo: ${genTime}s`;
+                document.getElementById('genResolution').textContent = `${currentWidth}×${currentHeight}`;
+                
+                // Add to gallery
+                addToGallery({
+                    src: img.src,
+                    prompt: prompt,
+                    time: genTime,
+                    resolution: `${currentWidth}×${currentHeight}`,
+                    date: new Date().toISOString()
+                });
+                
+                document.getElementById('loadingState').classList.add('hidden');
+                document.getElementById('resultContainer').classList.remove('hidden');
+                
+            } catch (error) {
+                console.error('Generation error:', error);
+                
+                // Fallback: Generate a placeholder for demo purposes
+                // Remove this in production when Nano Banana 2 is properly connected
+                setTimeout(() => {
+                    generatePlaceholder(prompt, startTime);
+                }, 2000);
+                
+                // Show actual error for debugging
+                if (error.message.includes('fetch')) {
+                    showError('Nano Banana 2 não detectado. Mostrando preview de demo. Para usar realmente, inicie o servidor local na porta 7860.');
+                } else {
+                    showError(error.message);
+                }
+            } finally {
+                isGenerating = false;
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                setTimeout(() => {
+                    document.getElementById('progressContainer').classList.add('hidden');
+                }, 500);
+            }
+        }
+        
+        // Placeholder generator for demo (remove when real API is connected)
+        function generatePlaceholder(prompt, startTime) {
+            const canvas = document.createElement('canvas');
+            canvas.width = currentWidth;
+            canvas.height = currentHeight;
+            const ctx = canvas.getContext('2d');
+            
+            // Create gradient background
+            const gradient = ctx.createLinearGradient(0, 0, currentWidth, currentHeight);
+            gradient.addColorStop(0, '#667eea');
+            gradient.addColorStop(0.5, '#764ba2');
+            gradient.addColorStop(1, '#f093fb');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, currentWidth, currentHeight);
+            
+            // Add text
+            ctx.fillStyle = 'white';
+            ctx.font = 'bold 30px Inter';
+            ctx.textAlign = 'center';
+            ctx.fillText('Nano Banana 2', currentWidth/2, currentHeight/2 - 40);
+            ctx.font = '20px Inter';
+            ctx.fillText('Preview Demo', currentWidth/2, currentHeight/2);
+            ctx.font = '16px Inter';
+            ctx.fillStyle = 'rgba(255,255,255,0.8)';
+            ctx.fillText(prompt.substring(0, 30) + '...', currentWidth/2, currentHeight/2 + 40);
+            
+            const img = document.getElementById('generatedImage');
+            img.src = canvas.toDataURL();
+            
+            const genTime = ((Date.now() - startTime) / 1000).toFixed(1);
+            document.getElementById('genTime').textContent = `Tempo: ${genTime}s (Demo)`;
+            document.getElementById('genResolution').textContent = `${currentWidth}×${currentHeight}`;
+            
+            addToGallery({
+                src: img.src,
+                prompt: prompt,
+                time: genTime,
+                resolution: `${currentWidth}×${currentHeight}`,
+                date: new Date().toISOString()
+            });
+            
+            document.getElementById('loadingState').classList.add('hidden');
+            document.getElementById('resultContainer').classList.remove('hidden');
+        }
+        
+        // Progress update
+        function updateProgress(percent) {
+            document.getElementById('progressBar').style.width = `${percent}%`;
+            document.getElementById('progressPercent').textContent = `${Math.round(percent)}%`;
+        }
+        
+        // Error handling
+        function showError(msg) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = msg;
+            errorDiv.classList.remove('hidden');
+        }
+        
+        // Gallery management
+        function addToGallery(item) {
+            gallery.unshift(item);
+            if (gallery.length > 12) gallery = gallery.slice(0, 12);
+            localStorage.setItem('nanoGallery', JSON.stringify(gallery));
+            renderGallery();
+        }
+        
+        function renderGallery() {
+            const container = document.getElementById('gallery');
+            const noGallery = document.getElementById('noGallery');
+            
+            if (gallery.length === 0) {
+                container.innerHTML = '';
+                noGallery.classList.remove('hidden');
+                return;
+            }
+            
+            noGallery.classList.add('hidden');
+            container.innerHTML = gallery.map((item, index) => `
+                <div class="relative group cursor-pointer overflow-hidden rounded-xl bg-white/5 aspect-square" onclick="loadFromGallery(${index})">
+                    <img src="${item.src}" class="w-full h-full object-cover image-hover" alt="">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div class="absolute bottom-2 left-2 right-2">
+                            <p class="text-xs text-white truncate">${item.prompt}</p>
+                            <p class="text-xs text-gray-400">${item.resolution} • ${item.time}s</p>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function loadFromGallery(index) {
+            const item = gallery[index];
+            document.getElementById('generatedImage').src = item.src;
+            document.getElementById('promptInput').value = item.prompt;
+            document.getElementById('genTime').textContent = `Tempo: ${item.time}s`;
+            document.getElementById('genResolution').textContent = item.resolution;
+            
+            document.getElementById('emptyState').classList.add('hidden');
+            document.getElementById('resultContainer').classList.remove('hidden');
+            
+            scrollToGenerator();
+        }
+        
+        function clearGallery() {
+            if (confirm('Limpar toda a galeria?')) {
+                gallery = [];
+                localStorage.removeItem('nanoGallery');
+                renderGallery();
+            }
+        }
+        
+        function downloadImage() {
+            const img = document.getElementById('generatedImage');
+            const link = document.createElement('a');
+            link.download = `nano-banana-${Date.now()}.png`;
+            link.href = img.src;
+            link.click();
+        }
+        
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'Enter') {
+                generateImage();
+            }
+        });
+    </script>
+</body>
+</html>
